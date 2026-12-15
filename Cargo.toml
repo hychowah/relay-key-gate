@@ -1,0 +1,22 @@
+[package]
+name = "key-gate"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "A local gateway that lets apps use API keys without holding them"
+
+[lib]
+name = "key_gate"
+
+[dependencies]
+httparse = "1.10.1"
+rustls = { version = "0.23.48", default-features = false, features = ["ring", "std"] }
+ring = "0.17.14"
+webpki-roots = "1.0.12"
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+rpassword = "7.5.5"
+libc = "0.2.191"
+
+[lints.rust]
+unsafe_code = "deny"

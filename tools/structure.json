@@ -1,0 +1,52 @@
+{
+  "map": "docs/architecture.md",
+  "include": [
+    "src/**/*.rs",
+    "tests/**/*.rs",
+    "deploy/**",
+    "tools/hooks/*"
+  ],
+  "exclude": [],
+  "maxLines": 800,
+  "rules": [
+    {
+      "name": "only the gateway opens connections",
+      "files": [
+        "src/**"
+      ],
+      "forbid": "\\b(std::net|TcpStream|TcpListener|UdpSocket|ToSocketAddrs|rustls|webpki_roots|httparse)\\b|\\bgateway::|\\blibc::(socket|connect)\\b",
+      "why": "Every request that leaves must pass the pass and NordVPN checks and leave as key-gate's user, under the firewall rule. The key-gate command runs as root, outside that rule, so it must neither open connections nor start the gateway.",
+      "fix": "Send through the gateway. A new service is an entry in src/services.rs, not a new client.",
+      "allow": [
+        "src/bin/key-gate-serve.rs",
+        "src/gateway.rs"
+      ]
+    },
+    {
+      "name": "only the NordVPN check runs a program",
+      "files": [
+        "src/**"
+      ],
+      "forbid": "\\bprocess::Command\\b|\\bCommand::new\\b|\\bCommandExt\\b|\\blibc::(exec\\w*|fork|vfork|posix_spawn\\w*|system|popen)\\b",
+      "why": "Root and the key holder run this code. A program found through PATH, or at a path the user can write, would run with their rights and could read the keys or the next key typed.",
+      "fix": "Use the standard library. If a root-owned system tool is truly needed, run it the way src/nordvpn.rs does, by absolute path with a cleared environment, and ask the orchestrator or the user to allow the file.",
+      "allow": [
+        "src/nordvpn.rs"
+      ]
+    },
+    {
+      "name": "unsafe code stays in the root check",
+      "files": [
+        "src/**",
+        "tests/**",
+        "Cargo.toml"
+      ],
+      "forbid": "\\bunsafe\\s*(\\{|fn\\b|impl\\b|trait\\b|extern\\b)|allow\\(unsafe_code\\)|unsafe_code\\s*=\\s*\\\"(allow|warn)\\\"",
+      "why": "Both binaries hold or handle keys, and the gateway parses input from any local program. The compiler denies unsafe code; this rule keeps the one exception, geteuid in the root check, from spreading or being switched off.",
+      "fix": "Use the standard library or a locked crate's safe API.",
+      "allow": [
+        "src/cli.rs"
+      ]
+    }
+  ]
+}

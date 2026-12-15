@@ -1,0 +1,4 @@
+/target/
+/tmp/
+.claude/worktrees/
+__pycache__/

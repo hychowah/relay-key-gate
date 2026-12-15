@@ -1,0 +1,31 @@
+# key-gate's systemd unit. It guarantees that the gateway runs only as
+# key-gate's own user, only after its firewall rule is loaded, and that it
+# starts on its own at boot with nothing to unlock.
+#
+# - The "+" runs the firewall load as root; if it fails, the gateway does
+#   not start.
+# - User=key-gate also gives the service the user's groups from the system
+#   group database, among them nordvpn, whose members may use NordVPN's
+#   socket (systemd.exec(5), SupplementaryGroups=).
+# - RuntimeDirectory=key-gate creates /run/key-gate, owned by key-gate's
+#   user: the NordVPN command's writable home (src/nordvpn.rs). Apart from
+#   its private /tmp, it is the only place the service can write.
+# - The service reads the store in /var/lib/key-gate and never writes it.
+#   Installed by deploy/install.sh as /etc/systemd/system/key-gate.service.
+
+[Unit]
+Description=key-gate: lets apps use API keys without holding them
+
+[Service]
+User=key-gate
+ExecStartPre=+/usr/sbin/nft -f /usr/local/lib/key-gate/firewall.nft
+ExecStart=/usr/local/lib/key-gate/key-gate-serve
+RuntimeDirectory=key-gate
+Restart=on-failure
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

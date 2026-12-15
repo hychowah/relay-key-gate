@@ -1,0 +1,35 @@
+# key-gate's firewall rule. It guarantees that what key-gate's user sends
+# leaves only over loopback or inside NordVPN's tunnel, so no request can
+# leave over the normal network, even if NordVPN drops after the gateway's
+# own check. The one packet type it lets onto the normal network is the
+# tunnel's own (the exception below).
+#
+# key-gate.service loads this file as root before each start of the gateway
+# (ExecStartPre); if it fails to load, the gateway does not start. It deletes
+# and recreates only its own table, in one transaction, so the old rule stays
+# in force until the new one replaces it. NordVPN's tables and every other
+# user's traffic are left alone.
+#
+# - "lo" carries the answers to apps and DNS to the system resolver.
+# - "nordlynx" is NordVPN's interface: requests to the services go there.
+# - The exception: WireGuard sends its encrypted packets on the normal
+#   interface, and the kernel counts the packets that carry key-gate's
+#   requests as key-gate's user's (UDP to port 51820, with NordVPN's firewall
+#   mark 0xe1f1; "nordvpn settings" shows "Firewall Mark: 0xe1f1"). Without
+#   the exception the rule blocks the tunnel itself. It is safe: only a
+#   process with CAP_NET_ADMIN can set a mark, which key-gate's user does
+#   not have (the unit also sets NoNewPrivileges), and it matches only UDP to
+#   NordLynx's port 51820, so key-gate's own TCP traffic never matches it,
+#   connected or not.
+# - "reject", not "drop": a send outside NordVPN fails at once with an error
+#   the gateway reports, instead of hanging until a timeout.
+
+table inet key_gate {}
+delete table inet key_gate
+table inet key_gate {
+	chain output {
+		type filter hook output priority filter; policy accept;
+		meta skuid "key-gate" meta mark 0xe1f1 udp dport 51820 counter accept
+		meta skuid "key-gate" oifname != { "lo", "nordlynx" } counter reject
+	}
+}
