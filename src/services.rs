@@ -90,5 +90,10 @@ pub fn services() -> Vec<Service> {
             origin: "https://api.openai.com".to_string(),
             credential: Credential::Bearer,
         },
+        Service {
+            name: "parallel",
+            origin: "https://mcp.parallel.ai".to_string(),
+            credential: Credential::Bearer,
+        },
     ]
 }

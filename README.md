@@ -13,8 +13,9 @@ key-gate listens only on `127.0.0.1:3280`, so only programs on this computer
 can reach it. It sends requests only while NordVPN is connected; a firewall
 rule keeps its user from sending over anything else.
 
-It serves Anthropic, DeepSeek and OpenAI. Each app still speaks its service's
-own API and picks its own model; key-gate is not a model router.
+It serves Anthropic, DeepSeek, OpenAI and Parallel (web search). Each app still
+speaks its service's own API and picks its own model; key-gate is not a model
+router.
 
 ## Security limits
 
@@ -93,15 +94,20 @@ variables shown:
 | Anthropic | `ANTHROPIC_BASE_URL=http://127.0.0.1:3280` and `ANTHROPIC_API_KEY=<pass>` |
 | DeepSeek | the app's base URL setting `http://127.0.0.1:3280/v1` and the pass as its Bearer key |
 | OpenAI | `OPENAI_BASE_URL=http://127.0.0.1:3280/v1` and `OPENAI_API_KEY=<pass>` |
+| Parallel | the app's MCP address `http://127.0.0.1:3280/mcp?tools=web_search,web_fetch` and the pass as its Bearer key |
 
 The DeepSeek and OpenAI base URLs end in `/v1` because their clients expect
 the version in the base URL; key-gate forwards the path unchanged.
 
 The pass goes where the service's key goes: the `x-api-key` header for
-Anthropic, `Authorization: Bearer <pass>` for DeepSeek and OpenAI. The pass
+Anthropic, `Authorization: Bearer <pass>` for the others. The pass
 decides the service: key-gate sends the request to the service the pass was
 added for, so a DeepSeek pass reaches DeepSeek even though OpenAI takes its
 key in the same place.
+
+The Parallel service is its hosted MCP server, `mcp.parallel.ai`, not its REST
+API. Searches there use fast mode unless the app overrides it. Parallel bills
+calls made with a key to your account; its free, keyless use needs no key-gate.
 
 When key-gate refuses a request, the app's library reports a plain-text
 reason, and no request has gone to the service:

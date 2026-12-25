@@ -89,7 +89,8 @@ fn list_prints_no_secret() {
     assert_eq!(code, 0);
     assert_eq!(
         out,
-        "services:\n  anthropic    key set\n  deepseek     no key\n  openai       no key\n\
+        "services:\n  anthropic    key set\n  deepseek     no key\n  openai       no key\n  \
+         parallel     no key\n\
          apps:\n  example      anthropic\n"
     );
     assert!(err.is_empty());
